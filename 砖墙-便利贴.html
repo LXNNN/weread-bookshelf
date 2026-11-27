@@ -160,14 +160,44 @@
     color: #6b4f3a;
   }
 
-  /* ===== 墙 ===== */
+  /* ===== 墙（列式瀑布流，和正方形便利贴墙一致） ===== */
   .wall {
     position: relative;
     z-index: 5;
-    max-width: 1100px; /* 8 列：8×130.5 + 7×8 = 1100 */
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 12px;
+    max-width: 1154px; /* 7 × 150 + 6 × 12 + 左右 16 */
     margin: 0 auto;
     min-height: 200px;
-    padding: 10px 0 30px;
+    padding: 10px 16px 30px;
+  }
+  .wall .col {
+    flex: 0 0 150px;
+    width: 150px;
+    min-height: 1px;
+  }
+  /* 列内便利贴：统一 150px 宽，高度随内容 */
+  .wall .note {
+    position: relative;
+    width: 150px;
+    margin: 0 0 12px;
+  }
+  .wall .empty-state { width: 100%; }
+  /* 离屏测量每批便利贴高度 */
+  .measure {
+    position: absolute;
+    left: -10000px;
+    top: 0;
+    width: 150px;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .measure .note {
+    position: relative;
+    width: 150px;
+    margin: 0;
   }
 
   /* ===== 便利贴基础样式 ===== */
@@ -370,7 +400,7 @@
     padding: 22px 8px;
     writing-mode: vertical-rl;
     text-orientation: upright;
-    font-size: 19px;
+    font-size: 16px;
     letter-spacing: 6px;
     color: #5d4037;
     border-radius: 2px;
@@ -426,7 +456,7 @@
     background: #fff9c4;
     width: 195px;
     min-height: 0;
-    padding: 35px 18px 18px 28px;
+    padding: 35px 18px 18px;
     border-radius: 2px;
     box-shadow:
       2px 3px 8px rgba(0,0,0,0.12),
@@ -434,16 +464,6 @@
     line-height: 1.9;
     font-size: 14px;
     color: #5d4037;
-  }
-  .note-vrect-pinned .color-bar {
-    position: absolute;
-    left: 14px;
-    top: 28px;
-    bottom: 18px;
-    width: 8px;
-    background: #e33d399c;
-    border-radius: 1px;
-    z-index: -1;
   }
   .note-vrect-pinned .top-pin-gold {
     position: absolute;
@@ -861,7 +881,6 @@
   body.theme-morandi .note-cream-pinned .note-body { color: #4a4540; }
   body.theme-morandi .note-cream-pinned .highlight-bar { background: #b98f7a; }
   body.theme-morandi .note-vrect-pink .signature { color: #f1ebe2; }
-  body.theme-morandi .note-vrect-pinned .color-bar { background: #c9a57a; }
 
   /* ===== 响应式 ===== */
   /* 1920 大屏：10 列，便利贴宽度与 8 列时一致（130.5px） */
@@ -881,13 +900,6 @@
     .type-switch { margin: 14px auto 18px; }
     .pet-track { top: max(250px, 30%); }
     .wall { max-width: none; min-height: auto; padding: 8px 16px 30px; }
-    .note {
-      position: relative !important;
-      top: auto !important;
-      left: auto !important;
-      margin: 10px auto;
-      transform: none !important;
-    }
     .note:hover { transform: none !important; }
     .footer { margin-top: 10px; padding-bottom: 24px; }
   }
@@ -907,11 +919,6 @@
   <span class="back-arrow">←</span>
   <span class="back-text">返回书架</span>
 </a> -->
-
-<div class="theme-switch" id="themeSwitch" role="group" aria-label="配色主题">
-  <button type="button" data-theme="morandi">莫兰迪</button>
-  <button type="button" data-theme="saturated" class="active">高饱和</button>
-</div>
 
 <div class="header">
   <h1 id="wallTitle">墙<span> · </span>句子便利贴</h1>
@@ -1023,15 +1030,15 @@ function formatDate(ts) {
 
 const NOTE_VARIANTS = [
   { kind: 'standard', cls: 'note-pink note-md', pins: ['pin-gold pin-left'] },
-  { kind: 'standard', cls: 'note-purple note-sm', pins: ['pin-white'] },
-  { kind: 'standard', cls: 'note-cream note-lg', pins: ['pin-orange pin-left', 'pin-orange pin-right'] },
   { kind: 'standard', cls: 'note-mint note-wide', pins: ['pin-gold'] },
+  { kind: 'standard', cls: 'note-cream note-lg', pins: ['pin-orange pin-left', 'pin-orange pin-right'] },
+  { kind: 'standard', cls: 'note-blue-deep note-sm', pins: ['pin-gold'] },
   { kind: 'grid', cls: 'note-grid note-md' },
   { kind: 'frame', cls: 'note-frame-purple' },
   { kind: 'pinned', cls: 'note-cream-pinned' },
   { kind: 'vbar', cls: 'note-vbar-yellow' },
   { kind: 'vrect', cls: 'note-vrect-pink' },
-  { kind: 'standard', cls: 'note-blue-deep note-sm', pins: ['pin-gold'] },
+  { kind: 'standard', cls: 'note-purple note-sm', pins: ['pin-white'] },
   { kind: 'standard', cls: 'note-orange note-wide', pins: ['pin-orange'] },
   { kind: 'standard', cls: 'note-white note-md lined', tape: 'tape-grid' },
   { kind: 'standard', cls: 'note-green note-lg', pins: ['pin-gold pin-left', 'pin-gold pin-right'] },
@@ -1112,7 +1119,6 @@ function renderVariant(note, variant) {
 
     case 'vrectPinned':
       return `<div class="top-pin-gold"></div>` +
-        `<div class="color-bar"></div>` +
         `<div class="vrect-content">${escapeHtml(truncate(content, 70))}</div>`;
 
     case 'grid':
@@ -1341,17 +1347,33 @@ function pickBestOrder(state, items, heights) {
   return pool[0].order;
 }
 
+function layoutColumnCount() {
+  const w = window.innerWidth;
+  if (w >= 1154) return 7;
+  if (w >= 992) return 6;
+  if (w >= 830) return 5;
+  if (w >= 668) return 4;
+  if (w >= 506) return 3;
+  if (w >= 344) return 2;
+  return 1;
+}
+
+// 当前已排内容的真实高度（不含为保持滚动位置临时撑高的部分）
+function columnHeightOf(state) {
+  if (!state || !state.colEls || !state.colEls.length) return 0;
+  const top = wall.getBoundingClientRect().top;
+  let bottom = top;
+  for (let i = 0; i < state.colEls.length; i++) {
+    const b = state.colEls[i].getBoundingClientRect().bottom;
+    if (b > bottom) bottom = b;
+  }
+  return bottom - top;
+}
+
 function finalizeLayout(state) {
   state.done = true;
-  if (state.mobile) return;
-  if (state.holdHeight) {
-    state.holdHeight = 0;
-    wall.style.height = `${state.maxBottom + 40}px`;
-  }
-  // 数据较少时收窄墙宽并居中，左右两边仍然对齐
-  if (state.maxRight > 0 && state.maxRight < state.wallWidth - 1) {
-    wall.style.width = `${state.maxRight}px`;
-  }
+  state.holdHeight = 0;
+  wall.style.minHeight = '';
 }
 
 function appendBatch(state) {
@@ -1363,69 +1385,57 @@ function appendBatch(state) {
     return;
   }
   const end = Math.min(start + state.batchSize, data.length);
-  const fragment = document.createDocumentFragment();
-  const items = [];
 
+  // 先离屏测量这一批的高度，再按最短列分配（和正方形便利贴墙同一套规则）
+  const measure = document.createElement('div');
+  measure.className = 'measure';
+  document.body.appendChild(measure);
+
+  const items = [];
   for (let i = start; i < end; i++) {
     const note = data[i];
     const variant = pickVariant(note, i);
-    const span = state.mobile ? 1 : Math.min(variantSpan(variant), state.cols);
     const el = document.createElement('div');
     el.className = `note ${variant.cls}${note.type === 'thought' ? ' is-thought' : ''}`;
     el.style.visibility = 'hidden';
     el.style.zIndex = String(i + 1);
-    el.dataset.span = String(span);
-    if (!state.mobile) {
-      el.style.width = `${span * state.colW + (span - 1) * state.gap}px`;
-    }
-
     el.innerHTML = renderVariant(note, variant);
     el.addEventListener('click', () => openModal(note));
-    fragment.appendChild(el);
-    items.push({ el, span });
+    measure.appendChild(el);
+    items.push(el);
   }
 
-  wall.appendChild(fragment);
-
-  // 一个批次只量一次高度，避免逐贴读取触发重复布局
   const heights = new Array(items.length);
   for (let k = 0; k < items.length; k++) {
-    heights[k] = items[k].el.getBoundingClientRect().height;
+    heights[k] = items[k].getBoundingClientRect().height;
   }
-
-  if (!state.mobile) {
-    // 先模拟几种局部顺序，选空洞最少的一种；只在本批内换序，跨批顺序不变
-    const order = pickBestOrder(state, items, heights);
-    for (let oi = 0; oi < order.length; oi++) {
-      const k = order[oi];
-      const item = items[k];
-      const height = heights[k];
-      const pos = findPlacement(state, item.span, height);
-      item.el.style.left = `${pos.left}px`;
-      item.el.style.top = `${pos.top}px`;
-      if (pos.top + height > state.maxBottom) state.maxBottom = pos.top + height;
-      const right = pos.left + item.span * state.colW + (item.span - 1) * state.gap;
-      if (right > state.maxRight) state.maxRight = right;
-    }
-    // 重排时先留住旧高度，等新布局覆盖到当前视口再放开，避免页面跳回顶部
-    if (state.holdHeight && state.fillTo && state.maxBottom >= state.fillTo) {
-      state.holdHeight = 0;
-    }
-    const nextHeight = state.maxBottom + 40;
-    wall.style.height = `${state.holdHeight ? Math.max(state.holdHeight, nextHeight) : nextHeight}px`;
-  }
+  measure.remove();
 
   for (let k = 0; k < items.length; k++) {
-    items[k].el.style.visibility = 'visible';
+    let best = 0;
+    for (let c = 1; c < state.cols; c++) {
+      if (state.columnHeights[c] < state.columnHeights[best]) best = c;
+    }
+    state.colEls[best].appendChild(items[k]);
+    state.columnHeights[best] += heights[k] + state.gap;
+    items[k].style.visibility = 'visible';
   }
+
+  if (state.holdHeight && state.fillTo) {
+    if (columnHeightOf(state) >= state.fillTo) {
+      state.holdHeight = 0;
+      wall.style.minHeight = '';
+    }
+  }
+
   state.next = end;
   if (state.next >= data.length) finalizeLayout(state);
 }
 
 function nearBottom(state) {
-  const rect = wall.getBoundingClientRect();
-  const contentBottom = state.mobile ? rect.bottom : rect.top + state.maxBottom + 40;
-  return contentBottom <= window.innerHeight + LOAD_AHEAD;
+  if (!state || !state.colEls || !state.colEls.length) return true;
+  const bottom = wall.getBoundingClientRect().top + columnHeightOf(state);
+  return bottom <= window.innerHeight + LOAD_AHEAD;
 }
 
 function scheduleBatch(state) {
@@ -1443,7 +1453,7 @@ function scheduleBatch(state) {
 function maybeLoadMore() {
   const state = wallState;
   if (!state || state.done || state.loading) return;
-  if (state.fillTo && state.maxBottom < state.fillTo) {
+  if (state.fillTo && columnHeightOf(state) < state.fillTo) {
     scheduleBatch(state);
     return;
   }
@@ -1454,22 +1464,21 @@ function renderWall(data, options) {
   currentNotes = data;
   currentPreserveOrder = !!(options && options.preserveOrder);
   const keepHeight = !!(options && options.keepHeight);
-  const mobile = window.innerWidth <= 768;
-  const prevHeight = keepHeight && !mobile ? wall.getBoundingClientRect().height : 0;
+  const prevHeight = keepHeight ? wall.getBoundingClientRect().height : 0;
   const wallTop = wall.getBoundingClientRect().top + window.scrollY;
-  // 重排后至少排到当前视口下方一点，再放开旧高度
-  const fillTo = keepHeight && !mobile
+  const fillTo = keepHeight
     ? Math.max(0, window.scrollY + window.innerHeight - wallTop + 400)
     : 0;
 
   wall.innerHTML = '';
   wall.style.width = '';
+  wall.style.height = '';
+  wall.style.minHeight = '';
   totalCountEl.textContent = data.length;
   updateFooter();
 
   if (data.length === 0) {
     wallState = null;
-    wall.style.height = 'auto';
     const otherType = activeType === 'thought' ? 'bookmark' : 'thought';
     const otherLabel = otherType === 'thought' ? '想法' : '划线';
     const hasOther = allNotes.some((n) => (otherType === 'thought' ? n.type === 'thought' : n.type !== 'thought'));
@@ -1477,36 +1486,32 @@ function renderWall(data, options) {
     return;
   }
 
-  const gap = 8;
-  const maxWallWidth = window.innerWidth >= 1800 ? 1377 : 1100;
-  const wallWidth = wall.clientWidth || Math.min(maxWallWidth, window.innerWidth - 40);
-  const cols = mobile ? 1 : Math.max(4, Math.min(10, Math.round(wallWidth / 140)));
-  const colW = mobile ? wallWidth : (wallWidth - gap * (cols - 1)) / cols;
+  const cols = layoutColumnCount();
+  const colEls = [];
+  for (let c = 0; c < cols; c++) {
+    const col = document.createElement('div');
+    col.className = 'col';
+    wall.appendChild(col);
+    colEls.push(col);
+  }
 
   wallState = {
     data,
-    mobile,
     cols,
-    colW,
-    gap,
-    wallWidth,
-    occupied: Array.from({ length: cols }, () => []),
+    colW: 150,
+    gap: 12,
+    colEls,
+    columnHeights: new Array(cols).fill(0),
     next: 0,
-    maxBottom: 0,
-    maxRight: 0,
     loading: false,
     done: false,
     holdHeight: prevHeight,
     fillTo,
-    batchSize: mobile ? BATCH_SIZE_MOBILE : BATCH_SIZE_DESKTOP,
+    batchSize: window.innerWidth <= 768 ? BATCH_SIZE_MOBILE : BATCH_SIZE_DESKTOP,
     preserveOrder: currentPreserveOrder
   };
 
-  if (mobile) {
-    wall.style.height = 'auto';
-  } else {
-    wall.style.height = prevHeight > 0 ? `${prevHeight}px` : '0px';
-  }
+  if (prevHeight > 0) wall.style.minHeight = `${prevHeight}px`;
 
   appendBatch(wallState);
   maybeLoadMore();
@@ -1784,34 +1789,6 @@ loadBook();
     else if(state==="sleep"){toPlay();}
     else{toWalk();}
     pet.animate([{transform:pet.style.transform+" scale(1.12)"},{transform:pet.style.transform}],{duration:240});
-  });
-})();
-</script>
-
-<script>
-/* 配色主题切换：高饱和（参考版默认）/ 莫兰迪 */
-(function () {
-  var KEY = 'weread-sticky-theme-v2';
-  var body = document.body;
-  var buttons = document.querySelectorAll('#themeSwitch button');
-
-  function apply(theme) {
-    var morandi = theme === 'morandi';
-    body.classList.toggle('theme-morandi', morandi);
-    body.classList.toggle('theme-saturated', !morandi);
-    buttons.forEach(function (btn) {
-      btn.classList.toggle('active', btn.dataset.theme === theme);
-    });
-    try { localStorage.setItem(KEY, theme); } catch (e) {}
-  }
-
-  var saved = 'saturated';
-  try { saved = localStorage.getItem(KEY) || 'saturated'; } catch (e) {}
-  if (saved !== 'morandi') { saved = 'saturated'; }
-  apply(saved);
-
-  buttons.forEach(function (btn) {
-    btn.addEventListener('click', function () { apply(btn.dataset.theme); });
   });
 })();
 </script>
